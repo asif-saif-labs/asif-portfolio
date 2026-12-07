@@ -10,6 +10,8 @@
   --accent-2: #0e7490;
   --line: #cfdaea;
   --code-bg: #f0f4fa;
+  --violet: #6d28d9;
+  --danger: #c2410c;
   --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   color-scheme: light;
@@ -17,12 +19,12 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #0b1a31; --grid: rgba(127, 178, 255, 0.07); --surface: #0f2340; --fg: #dbe6f6; --muted: #91a6c4;
-    --accent: #7fb2ff; --accent-2: #5fd0e0; --line: #22395c; --code-bg: #0c1d36; color-scheme: dark;
+    --accent: #7fb2ff; --accent-2: #5fd0e0; --line: #22395c; --code-bg: #0c1d36; --violet: #c9a2ff; --danger: #ff8a8a; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0b1a31; --grid: rgba(127, 178, 255, 0.07); --surface: #0f2340; --fg: #dbe6f6; --muted: #91a6c4;
-  --accent: #7fb2ff; --accent-2: #5fd0e0; --line: #22395c; --code-bg: #0c1d36; color-scheme: dark;
+  --accent: #7fb2ff; --accent-2: #5fd0e0; --line: #22395c; --code-bg: #0c1d36; --violet: #c9a2ff; --danger: #ff8a8a; color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -154,3 +156,58 @@ section > h2, .section-title { font-size: 22px; font-weight: 600; margin: 6px 0 
 /* About */
 .bio p { margin: 0 0 12px; max-width: 68ch; }
 .edu { display: grid; gap: 12px; }
+
+/* Figures and diagrams: inline SVG drawn with the theme tokens, so it follows light/dark */
+.prose figure { margin: 28px 0; }
+/* Wide figures break out of the 72ch text column on big screens, up to 940px. */
+@media (min-width: 900px) { .prose figure.wide { margin-inline: calc((min(940px, 100vw - 48px) - 100%) / -2); } .prose figure.wide figcaption { max-width: 72ch; margin-inline: auto; } }
+.prose figcaption { font-size: 14px; color: var(--muted); margin-top: 10px; }
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 620px; height: auto; font-family: var(--sans); }
+.diagram .bx { fill: var(--bg); stroke: var(--line); stroke-width: 1.5; }
+.diagram .bx.key { stroke: var(--accent); stroke-width: 2; }
+.diagram .bx.sec { stroke: var(--accent-2); stroke-width: 2; }
+.diagram .bx.dep { stroke: var(--violet); fill: none; }
+.diagram .bx.bad { stroke: var(--danger); stroke-dasharray: 5 4; fill: none; }
+.diagram .zone { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 6 5; }
+.diagram .t { fill: var(--fg); font-size: 14px; font-weight: 600; }
+.diagram .s { fill: var(--muted); font-size: 12px; }
+.diagram .m { fill: var(--muted); font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; }
+.diagram .e { fill: none; stroke: var(--fg); stroke-width: 1.6; }
+.diagram .e.sec { stroke: var(--accent-2); }
+.diagram .e.dep { stroke: var(--violet); stroke-dasharray: 6 4; }
+.diagram .e.bad { stroke: var(--danger); stroke-dasharray: 4 4; }
+.diagram .ah { fill: var(--fg); }
+.diagram .ah.sec { fill: var(--accent-2); }
+.diagram .ah.dep { fill: var(--violet); }
+.diagram .ah.bad { fill: var(--danger); }
+.diagram .l-sec { fill: var(--accent-2); }
+.diagram .l-dep { fill: var(--violet); }
+.diagram .l-bad { fill: var(--danger); }
+@media (max-width: 660px) { .diagram { margin-inline: -4px; } .diagram + figcaption::after { content: " Scroll sideways to see all of it."; } }
+
+/* At-a-glance panel at the top of a post (reuses the spec-sheet look) */
+.prose .spec { margin: 0 0 24px; font-size: 15px; }
+.prose .spec dl > :nth-last-child(-n + 2) { border-bottom: 0; }
+
+/* Table of contents */
+.toc { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 16px; margin: 0 0 28px; font-size: 15px; }
+.toc summary { cursor: pointer; font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-2); }
+.toc ol { margin: 10px 0 4px; padding-left: 20px; }
+.toc li { margin: 3px 0; }
+.toc ul { margin: 4px 0 6px; padding-left: 16px; list-style: none; font-size: 14px; }
+
+/* Heading anchors and code copy buttons (added by the post page script) */
+.prose h2, .prose h3 { scroll-margin-top: 16px; }
+.prose .anchor { margin-left: 8px; font-family: var(--mono); font-weight: 400; color: var(--line); text-decoration: none; opacity: 0; }
+.prose h2:hover .anchor, .prose h3:hover .anchor, .prose .anchor:focus { opacity: 1; color: var(--accent); }
+.code-wrap { position: relative; margin: 0 0 18px; }
+.code-wrap pre { margin: 0; }
+.code-wrap .code-bar { position: absolute; top: 6px; right: 6px; display: flex; gap: 6px; align-items: center; }
+.code-wrap .lang { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.code-wrap button { font: inherit; font-family: var(--mono); font-size: 11px; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 2px 7px; cursor: pointer; opacity: 0.85; }
+.code-wrap button:hover { color: var(--accent); border-color: var(--accent); }
+
+/* Related posts */
+.related { margin-top: 36px; padding-top: 8px; }
+.related h2 { font-size: 18px; margin: 6px 0 14px; }
