@@ -1,13 +1,14 @@
 ---
 import { render } from "astro:content";
 import Base from "../../layouts/Base.astro";
+import PostCard from "../../components/PostCard.astro";
 import { getPosts, isoDate, lsDate, readMinutes, type Post } from "../../lib";
 
 export async function getStaticPaths() {
   const posts = await getPosts();
   return posts.map((post, i) => ({
     params: { slug: post.id },
-    props: { post, newer: posts[i - 1], older: posts[i + 1] },
+    props: { post, newer: posts[i - 1], older: posts[i + 1], all: posts },
   }));
 }
 
@@ -15,11 +16,38 @@ interface Props {
   post: Post;
   newer?: Post;
   older?: Post;
+  all: Post[];
 }
-const { post, newer, older } = Astro.props;
-const { Content } = await render(post);
+const { post, newer, older, all } = Astro.props;
+const { Content, headings } = await render(post);
+
+// Contents box for longer posts: h2s, with h3s nested under them.
+type TocItem = { slug: string; text: string; children: { slug: string; text: string }[] };
+const toc: TocItem[] = [];
+for (const h of headings) {
+  if (h.depth === 2) toc.push({ slug: h.slug, text: h.text, children: [] });
+  else if (h.depth === 3 && toc.length) toc[toc.length - 1].children.push({ slug: h.slug, text: h.text });
+}
+const showToc = toc.length >= 4;
+
+// Up to 3 other posts that share the most tags, newest first on a tie.
+const related = all
+  .filter((p) => p.id !== post.id)
+  .map((p) => ({ p, shared: p.data.tags.filter((t) => post.data.tags.includes(t)).length }))
+  .filter((r) => r.shared > 0)
+  .sort((a, b) => b.shared - a.shared || b.p.data.date.getTime() - a.p.data.date.getTime())
+  .slice(0, 3)
+  .map((r) => r.p);
 ---
-<Base title={post.data.title} description={post.data.description} type="article">
+<Base
+  title={post.data.title}
+  description={post.data.description}
+  type="article"
+  image={post.data.image}
+  imageAlt={post.data.imageAlt}
+  published={post.data.date}
+  tags={post.data.tags}
+>
   <article class="article">
     <header>
       <a class="label" href="/blog/">← Writing</a>
@@ -29,12 +57,75 @@ const { Content } = await render(post);
       </p>
       <div class="tags">{post.data.tags.map((t) => <a class="tag" href={`/blog/tags/${t}/`}>#{t}</a>)}</div>
     </header>
+    {showToc && (
+      <details class="toc" open>
+        <summary>Contents</summary>
+        <ol>
+          {toc.map((h) => (
+            <li>
+              <a href={`#${h.slug}`}>{h.text}</a>
+              {h.children.length > 0 && (
+                <ul>{h.children.map((c) => <li><a href={`#${c.slug}`}>{c.text}</a></li>)}</ul>
+              )}
+            </li>
+          ))}
+        </ol>
+      </details>
+    )}
     <div class="prose">
       <Content />
     </div>
+    {related.length > 0 && (
+      <section class="related" aria-labelledby="related-title">
+        <span class="label">Read next</span>
+        <h2 id="related-title">Related posts</h2>
+        <div class="cards">{related.map((p) => <PostCard post={p} />)}</div>
+      </section>
+    )}
     <nav class="post-nav" aria-label="More posts">
       <span>{newer && <a href={`/blog/${newer.id}/`}>← {newer.data.title}</a>}</span>
       <span>{older && <a href={`/blog/${older.id}/`}>{older.data.title} →</a>}</span>
     </nav>
   </article>
+  <script>
+    // Link icon on each heading, and a copy button + language label on code blocks.
+    const prose = document.querySelector(".prose");
+    prose?.querySelectorAll("h2[id], h3[id]").forEach((h) => {
+      const a = document.createElement("a");
+      a.className = "anchor";
+      a.href = `#${h.id}`;
+      a.textContent = "#";
+      a.setAttribute("aria-label", `Link to "${h.textContent}"`);
+      h.append(a);
+    });
+    prose?.querySelectorAll("pre.astro-code").forEach((pre) => {
+      const wrap = document.createElement("div");
+      wrap.className = "code-wrap";
+      pre.replaceWith(wrap);
+      wrap.append(pre);
+      const bar = document.createElement("div");
+      bar.className = "code-bar";
+      const lang = pre.getAttribute("data-language");
+      if (lang && lang !== "plaintext" && lang !== "text") {
+        const l = document.createElement("span");
+        l.className = "lang";
+        l.textContent = lang;
+        bar.append(l);
+      }
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "copy";
+      btn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(pre.querySelector("code")?.innerText ?? pre.innerText);
+          btn.textContent = "copied";
+        } catch {
+          btn.textContent = "select + ⌘C";
+        }
+        setTimeout(() => (btn.textContent = "copy"), 1600);
+      });
+      bar.append(btn);
+      wrap.append(bar);
+    });
+  </script>
 </Base>

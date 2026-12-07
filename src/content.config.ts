@@ -9,6 +9,9 @@ const blog = defineCollection({
     date: z.coerce.date(),
     tags: z.array(z.string()).default([]),
     draft: z.boolean().default(false),
+    // Optional social card for this post: a path under public/, e.g. "/og/my-post.png" (1200x630).
+    image: z.string().optional(),
+    imageAlt: z.string().optional(),
   }),
 });
 
