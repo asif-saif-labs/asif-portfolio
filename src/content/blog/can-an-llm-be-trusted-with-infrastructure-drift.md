@@ -3,6 +3,8 @@ title: "Can an LLM be trusted with infrastructure drift? Lessons from my M.Tech 
 description: "I built a Terraform drift detector with an optional AI layer. A small model under-rated 17 of 25 events; an escalate-only rule blocked every one."
 date: 2026-11-22
 tags: [terraform, aws, llm, security, drift-detection]
+image: "/og/can-an-llm-be-trusted-with-infrastructure-drift.png"
+imageAlt: "Drift detection pipeline with an escalate-only AI layer: 17 of 25 events under-rated by a small model, all 17 blocked"
 draft: false
 ---
 
